@@ -1,56 +1,37 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-M">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login - Soccerats Soccer Stats</title>
-  <link rel="stylesheet" href="css/style.css">
-  <style>
-    .icon {
-      /* Simple Trophy SVG */
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' class='lucide lucide-trophy'%3E%3Cpath d='M6 9H4.5a2.5 2.5 0 0 1 0-5H6'%3E%3C/path%3E%3Cpath d='M18 9h1.5a2.5 2.5 0 0 0 0-5H18'%3E%3C/path%3E%3Cpath d='M4 22h16'%3E%3C/path%3E%3Cpath d='M10 14.66V22'%3E%3C/path%3E%3Cpath d='M14 14.66V22'%3E%3C/path%3E%3Cpath d='M17.5 8.9c0 .4-.2 1.1-.6 1.1-.4 0-1.6-.8-1.6-2.2 0-1.6 1.2-2.8 1.6-2.8.4 0 .6.7.6 1.1Z'%3E%3C/path%3E%3Cpath d='M6.5 8.9c0 .4.2 1.1.6 1.1.4 0 1.6-.8 1.6-2.2 0-1.6-1.2-2.8-1.6-2.8-.4 0-.6.7-.6 1.1Z'%3E%3C/path%3E%3Cpath d='M12 2C7 2 7 9 7 9c0 3 1.5 6 5 6s5-3 5-6c0 0 0-7-5-7Z'%3E%3C/path%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: center;
-    }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in | Soccerats</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/account.js" defer></script>
 </head>
-<body>
-
-  <div class="container">
-    <div class="card">
-      <div class="card-header">
-        <div class="icon-wrapper">
-          <div class="icon-bg">
-            <div class="icon"></div> </div>
-        </div>
-        <h1 class="card-title">Welcome Back</h1>
-        <p class="card-description">Login to access your Soccerats Soccer Stats dashboard</p>
-      </div>
-      
-      <div class="card-content">
-        <form id="login-form">
-          <div id="error-message"></div> <div class="form-group">
-            <label for="email" class="label">Email</label>
-            <input type="email" id="email" class="input" placeholder="john@example.com" required>
-          </div>
-          <div class="form-group-last">
-            <label for="password" class="label">Password</label>
-            <input type="password" id="password" class="input" placeholder="........" required>
-          </div>
-          
-          <button type="submit" id="login-button" class="btn w-full">
-            Login
-          </button>
-        </form>
-        
-        <div class="mt-4 text-center text-sm">
-          <span class="text-muted">Don't have an account? </span>
-          <a href="register.html" class="link">Register</a>
-        </div>
-      </div>
-    </div>
+<body class="account-page">
+  <div class="account-visual">
+    <a class="logo" href="/">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="logo-title">Soccerats</span>
+    </a>
+    <p>European football statistics</p>
   </div>
-
-  <script src="js/login.js"></script>
+  <main class="account-content">
+    <section class="account-card" aria-labelledby="account-title">
+      <h1 class="main-title" id="account-title">Sign in</h1>
+      <form id="account-form" data-mode="login" aria-describedby="error-message">
+        <div id="error-message" role="alert"></div>
+        <div class="form-group">
+          <label class="label" for="email">Email</label>
+          <input class="input" type="email" id="email" name="email" autocomplete="username" required>
+        </div>
+        <div class="form-group">
+          <label class="label" for="password">Password</label>
+          <input class="input" type="password" id="password" name="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn">Sign in</button>
+      </form>
+      <p class="account-footer">New to Soccerats? <a class="link" href="/register.html">Create an account</a></p>
+    </section>
+  </main>
 </body>
 </html>

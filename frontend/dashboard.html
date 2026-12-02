@@ -1,110 +1,146 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-M">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard - Soccerats Soccer Stats</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Overview | Soccerats</title>
   <link rel="stylesheet" href="css/style.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="css/match-centre.css">
+  <script type="module" src="js/dashboard.js"></script>
 </head>
-<body>
-
+<body class="app-shell">
+  <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="header">
     <div class="header-container">
-      <div class="logo">
-        <div class="icon-bg-sm">
-          <svg class="icon-sm" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V22"></path><path d="M14 14.66V22"></path><path d="M17.5 8.9c0 .4-.2 1.1-.6 1.1-.4 0-1.6-.8-1.6-2.2 0-1.6 1.2-2.8 1.6-2.8.4 0 .6.7.6 1.1Z"></path><path d="M6.5 8.9c0 .4.2 1.1.6 1.1.4 0 1.6-.8 1.6-2.2 0-1.6-1.2-2.8-1.6-2.8-.4 0-.6.7-.6 1.1Z"></path><path d="M12 2C7 2 7 9 7 9c0 3 1.5 6 5 6s5-3 5-6c0 0 0-7-5-7Z"></path></svg>
-        </div>
-        <h1 class="logo-title">Soccerats Soccer Stats</h1>
-      </div>
+      <a class="logo" href="dashboard.html">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="logo-title">Soccerats</span>
+      </a>
       <div class="user-info">
-        <span class="user-display" id="user-name-display">
-          </span>
-        <button id="logout-button" class="btn-outline">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-xs"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" x2="9" y1="12" y2="12"></line></svg>
-          Logout
-        </button>
+        <span class="user-display" id="user-name-display"></span>
+        <button id="logout-button" class="btn-outline" type="button">Log out</button>
       </div>
     </div>
   </header>
 
   <div class="layout-container">
-    
     <aside class="sidebar">
-      <nav class="sidebar-nav">
-        <a href="dashboard.html" class="nav-link" id="nav-dashboard">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>
-          <span>Dashboard</span>
+      <nav class="sidebar-nav" aria-label="Main navigation">
+        <a href="dashboard.html" class="nav-link active" aria-current="page" id="nav-dashboard">
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>
+          <span>Overview</span>
+        </a>
+        <a href="live_data.html" class="nav-link" id="nav-live">
+          <svg class="icon-sm" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <span>Match centre</span>
         </a>
         <a href="players.html" class="nav-link" id="nav-players">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
           <span>Players</span>
         </a>
         <a href="teams.html" class="nav-link" id="nav-teams">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V22"></path><path d="M14 14.66V22"></path><path d="M17.5 8.9c0 .4-.2 1.1-.6 1.1-.4 0-1.6-.8-1.6-2.2 0-1.6 1.2-2.8 1.6-2.8.4 0 .6.7.6 1.1Z"></path><path d="M6.5 8.9c0 .4.2 1.1.6 1.1.4 0 1.6-.8 1.6-2.2 0-1.6-1.2-2.8-1.6-2.8-.4 0-.6.7-.6 1.1Z"></path><path d="M12 2C7 2 7 9 7 9c0 3 1.5 6 5 6s5-3 5-6c0 0 0-7-5-7Z"></path></svg>
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V22"></path><path d="M14 14.66V22"></path><path d="M17.5 8.9c0 .4-.2 1.1-.6 1.1-.4 0-1.6-.8-1.6-2.2 0-1.6 1.2-2.8 1.6-2.8.4 0 .6.7.6 1.1Z"></path><path d="M6.5 8.9c0 .4.2 1.1.6 1.1.4 0 1.6-.8 1.6-2.2 0-1.6-1.2-2.8-1.6-2.8-.4 0-.6.7-.6 1.1Z"></path><path d="M12 2C7 2 7 9 7 9c0 3 1.5 6 5 6s5-3 5-6c0 0 0-7-5-7Z"></path></svg>
           <span>Teams</span>
         </a>
-        <a href="statistics.html" class="nav-link" id="nav-statistics">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg>
-          <span>Statistics</span>
-        </a>
         <a href="compare.html" class="nav-link" id="nav-compare">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>
           <span>Compare</span>
         </a>
-        <a href="live_data.html" class="nav-link" id="nav-compare">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-          <span>Live Data</span>
+        <a href="statistics.html" class="nav-link" id="nav-statistics">
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg>
+          <span>Statistics</span>
         </a>
       </nav>
     </aside>
+    <main class="main-content football-page" id="main-content">
+      <section class="football-hero" aria-labelledby="overview-title">
+        <div class="football-hero-copy">
+          <time class="football-kicker" id="overview-date"></time>
+          <h1 id="overview-title">Football at<br>a glance.</h1>
+          <p>Recent results, league tables, and upcoming fixtures.</p>
+          <a class="football-hero-link" href="live_data.html">Open match centre <span aria-hidden="true">↗</span></a>
+        </div>
+      </section>
 
-    <main class="main-content">
-      <h1 class="main-title">Dashboard</h1>
-      <p class="main-subtitle">Welcome back, <span id="user-name-greeting">User</span>!</p>
-      
-      <div class="stat-grid">
-        <div class="stat-card">
-          <h3 class="stat-title">Total Players</h3>
-          <p class="stat-value">N/A</p>
+      <section class="football-section" aria-labelledby="snapshot-heading">
+        <div class="football-section-heading">
+          <div>
+            <h2 id="snapshot-heading">Match snapshot</h2>
+            <p id="snapshot-range" class="football-muted"></p>
+          </div>
+          <p id="match-source-status" class="football-feed-status" role="status">Loading match data…</p>
         </div>
-        <div class="stat-card">
-          <h3 class="stat-title">Teams</h3>
-          <p class="stat-value">N/A</p>
-        </div>
-        <div class="stat-card">
-          <h3 class="stat-title">Leagues</h3>
-          <p class="stat-value">N/A</p>
-        </div>
-        <div class="stat-card">
-          <h3 class="stat-title">Data Points</h3>
-          <p class="stat-value">N/A</p>
-        </div>
+        <dl class="football-metrics">
+          <div class="football-metric">
+            <dt>Finished matches</dt>
+            <dd id="finished-metric">—</dd>
+          </div>
+          <div class="football-metric">
+            <dt>Upcoming fixtures</dt>
+            <dd id="upcoming-metric">—</dd>
+          </div>
+          <div class="football-metric">
+            <dt>Goals scored</dt>
+            <dd id="goals-metric">—</dd>
+          </div>
+          <div class="football-metric">
+            <dt>Goals per match</dt>
+            <dd id="average-metric">—</dd>
+          </div>
+        </dl>
+      </section>
+
+      <div class="football-panels football-section">
+        <section class="football-panel" aria-labelledby="leaders-heading">
+          <div class="football-panel-heading">
+            <div>
+              <h2 id="leaders-heading">League leaders</h2>
+              <p id="leader-season" class="football-muted">Top five by points</p>
+            </div>
+            <label class="football-filter football-league-picker" id="leader-league-label" hidden>
+              <span class="football-visually-hidden">Leaders competition</span>
+              <select id="leader-league"></select>
+            </label>
+          </div>
+          <div id="leader-board" class="football-panel-body">
+            <p class="football-empty">Loading standings…</p>
+          </div>
+        </section>
+
+        <section class="football-panel" aria-labelledby="results-heading">
+          <div class="football-panel-heading">
+            <div>
+              <h2 id="results-heading">Latest results</h2>
+              <p class="football-muted">Most recent completed matches</p>
+            </div>
+            <a href="live_data.html?status=finished" class="football-text-link">All results <span aria-hidden="true">↗</span></a>
+          </div>
+          <div id="recent-results" class="football-panel-body">
+            <p class="football-empty">Loading results…</p>
+          </div>
+        </section>
       </div>
 
-      <h2 class="section-title">Season Leaders</h2>
-      <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));">
-        
-        <div class="stat-card">
-          <h3 class="stat-title" style="font-size: 1.1rem; font-weight: 600; color: #000; margin-bottom: 1.5rem;">Top Goal Scorers based on Shot Power</h3>
-          <div style="height: 250px; width: 100%;">
-            <canvas id="goalsChart"></canvas>
+      <section class="football-section" aria-labelledby="archive-title">
+        <div class="football-section-heading">
+          <div>
+            <h2 id="archive-title">Historical archive</h2>
+            <p id="archive-status" class="football-muted">European Soccer Database · 2008–2016</p>
           </div>
         </div>
-
-        <div class="stat-card">
-          <h3 class="stat-title" style="font-size: 1.1rem; font-weight: 600; color: #000; margin-bottom: 1.5rem;">Top Playmakers based on Vision</h3>
-          <div style="height: 250px; width: 100%;">
-            <canvas id="assistsChart"></canvas>
-          </div>
+        <div class="football-archive-grid">
+          <a class="football-archive-card" href="players.html">
+            <span>Players</span><strong id="archive-players">—</strong><span class="football-card-arrow" aria-hidden="true">↗</span>
+          </a>
+          <a class="football-archive-card" href="teams.html">
+            <span>Teams</span><strong id="archive-teams">—</strong><span class="football-card-arrow" aria-hidden="true">↗</span>
+          </a>
+          <a class="football-archive-card" href="statistics.html">
+            <span>League records</span><strong id="archive-leagues">—</strong><span class="football-card-arrow" aria-hidden="true">↗</span>
+          </a>
         </div>
-
-      </div>
+      </section>
     </main>
-
   </div>
-
-  <script src="js/dashboard.js"></script>
-  <script src="js/CRUD_test.js"></script> <!-- CRUD test -->
 </body>
 </html>

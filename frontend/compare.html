@@ -1,220 +1,100 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Compare Players - Soccerats Soccer Stats</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare players | Soccerats</title>
   <link rel="stylesheet" href="css/style.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="css/archive.css">
+  <script defer src="js/archive.js"></script>
+  <script defer src="js/compare.js"></script>
 </head>
-<body>
-
+<body class="app-shell">
+  <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="header">
     <div class="header-container">
-      <div class="logo">
-        <div class="icon-bg-sm">
-          <svg class="icon-sm" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V22"></path><path d="M14 14.66V22"></path><path d="M17.5 8.9c0 .4-.2 1.1-.6 1.1-.4 0-1.6-.8-1.6-2.2 0-1.6 1.2-2.8 1.6-2.8.4 0 .6.7.6 1.1Z"></path><path d="M6.5 8.9c0 .4.2 1.1.6 1.1.4 0 1.6-.8 1.6-2.2 0-1.6-1.2-2.8-1.6-2.8-.4 0-.6.7-.6 1.1Z"></path><path d="M12 2C7 2 7 9 7 9c0 3 1.5 6 5 6s5-3 5-6c0 0 0-7-5-7Z"></path></svg>
-        </div>
-        <h1 class="logo-title">Soccerats Soccer Stats</h1>
-      </div>
+      <a class="logo" href="dashboard.html">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="logo-title">Soccerats</span>
+      </a>
       <div class="user-info">
         <span class="user-display" id="user-name-display"></span>
-        <button id="logout-button" class="btn-outline">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-xs"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" x2="9" y1="12" y2="12"></line></svg>
-          Logout
-        </button>
+        <button id="logout-button" class="btn-outline" type="button">Log out</button>
       </div>
     </div>
   </header>
-
   <div class="layout-container">
-    
     <aside class="sidebar">
-      <nav class="sidebar-nav">
+      <nav class="sidebar-nav" aria-label="Main navigation">
         <a href="dashboard.html" class="nav-link" id="nav-dashboard">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>
-          <span>Dashboard</span>
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>
+          <span>Overview</span>
+        </a>
+        <a href="live_data.html" class="nav-link" id="nav-live">
+          <svg class="icon-sm" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <span>Match centre</span>
         </a>
         <a href="players.html" class="nav-link" id="nav-players">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
           <span>Players</span>
         </a>
         <a href="teams.html" class="nav-link" id="nav-teams">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V22"></path><path d="M14 14.66V22"></path><path d="M17.5 8.9c0 .4-.2 1.1-.6 1.1-.4 0-1.6-.8-1.6-2.2 0-1.6 1.2-2.8 1.6-2.8.4 0 .6.7.6 1.1Z"></path><path d="M6.5 8.9c0 .4.2 1.1-.6 1.1.4 0 1.6-.8 1.6-2.2 0-1.6-1.2-2.8-1.6-2.8-.4 0-.6.7-.6 1.1Z"></path><path d="M12 2C7 2 7 9 7 9c0 3 1.5 6 5 6s5-3 5-6c0 0 0-7-5-7Z"></path></svg>
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V22"></path><path d="M14 14.66V22"></path><path d="M17.5 8.9c0 .4-.2 1.1-.6 1.1-.4 0-1.6-.8-1.6-2.2 0-1.6 1.2-2.8 1.6-2.8.4 0 .6.7.6 1.1Z"></path><path d="M6.5 8.9c0 .4.2 1.1.6 1.1.4 0 1.6-.8 1.6-2.2 0-1.6-1.2-2.8-1.6-2.8-.4 0-.6.7-.6 1.1Z"></path><path d="M12 2C7 2 7 9 7 9c0 3 1.5 6 5 6s5-3 5-6c0 0 0-7-5-7Z"></path></svg>
           <span>Teams</span>
         </a>
-        <a href="statistics.html" class="nav-link" id="nav-statistics">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg>
-          <span>Statistics</span>
-        </a>
-        <a href="compare.html" class="nav-link" id="nav-compare">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>
+        <a href="compare.html" class="nav-link" id="nav-compare" aria-current="page">
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>
           <span>Compare</span>
         </a>
-        <a href="live_data.html" class="nav-link" id="nav-compare">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-          <span>Live Data</span>
+        <a href="statistics.html" class="nav-link" id="nav-statistics">
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg>
+          <span>Statistics</span>
         </a>
       </nav>
     </aside>
-
-    <main class="main-content">
-            
-      <h1 class="main-title">Player Comparison</h1>
-      <p class="main-subtitle">Select two players to compare their stats side-by-side.</p>
-
-      <div class="content-card" style="margin-bottom: 1rem; padding: 1rem;">
-        <div class="table-controls">
-          <div class="controls-group">
-            <div class="export-buttons">
-              <button id="export-csv" class="btn-outline">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-xs"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>
-                Export CSV
-              </button>
-              <button id="export-pdf" class="btn-outline">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-xs"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" x2="8" y1="13" y2="13"></line><line x1="16" x2="8" y1="17" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-                Export PDF
-              </button>
-            </div>
-          </div>
+    <main class="main-content archive-page" id="main-content">
+      <div class="archive-heading">
+        <p class="eyebrow">European soccer archive · Through 2016</p>
+        <h1 class="main-title">Compare players</h1>
+        <p class="main-subtitle">Compare the latest FIFA attribute snapshot recorded for each player.</p>
+      </div>
+      <div class="content-card archive-toolbar comparison-toolbar">
+        <div class="archive-filter comparison-search">
+          <label for="player1-search">Player 1</label>
+          <input type="search" id="player1-search" placeholder="Search by name" autocomplete="off" aria-describedby="player1-status">
+          <p class="comparison-search-status" id="player1-status" role="status"></p>
+          <ul class="suggestions-list" id="player1-suggestions" aria-label="Player 1 matches" hidden></ul>
+        </div>
+        <div class="archive-filter comparison-search">
+          <label for="player2-search">Player 2</label>
+          <input type="search" id="player2-search" placeholder="Search by name" autocomplete="off" aria-describedby="player2-status">
+          <p class="comparison-search-status" id="player2-status" role="status"></p>
+          <ul class="suggestions-list" id="player2-suggestions" aria-label="Player 2 matches" hidden></ul>
+        </div>
+        <div class="archive-actions">
+          <button type="button" id="export-csv" class="btn-outline" disabled>Export CSV</button>
+          <button type="button" id="export-pdf" class="btn-outline" disabled>Print / PDF</button>
         </div>
       </div>
-
-      <div class="content-card">
-        <table class="data-table comparison-table">
+      <p class="archive-status" id="archive-status" role="status" hidden></p>
+      <section class="content-card comparison-visual" aria-labelledby="comparison-chart-title">
+        <h2 id="comparison-chart-title">Attribute comparison</h2>
+        <p class="comparison-placeholder" id="comparison-placeholder">Choose two players to compare FIFA ratings out of 100.</p>
+        <div id="comparisonChart"></div>
+      </section>
+      <section class="content-card archive-table" aria-labelledby="comparison-detail-title" tabindex="0">
+        <h2 class="archive-table-title" id="comparison-detail-title">All attributes</h2>
+        <table class="data-table comparison-table" id="comparison-table">
           <thead>
-          <tr>
-            <th>Players:</th>
-            <th>
-              <div class="player-search-wrapper">
-                <input
-                        type="text"
-                        id="player1-search"
-                        class="comparison-input"
-                        placeholder="Search player 1..."
-                        autocomplete="off"
-                />
-                <div id="player1-suggestions" class="suggestions-list"></div>
-              </div>
-            </th>
-            <th>
-              <div class="player-search-wrapper">
-                <input
-                        type="text"
-                        id="player2-search"
-                        class="comparison-input"
-                        placeholder="Search player 2..."
-                        autocomplete="off"
-                />
-                <div id="player2-suggestions" class="suggestions-list"></div>
-              </div>
-            </th>
-          </tr>
+            <tr>
+              <th scope="col">Attribute</th>
+              <th scope="col" id="p1-table-name">Player 1</th>
+              <th scope="col" id="p2-table-name">Player 2</th>
+            </tr>
           </thead>
-
-          <tbody>
-            <tr class="stat-category">
-              <td colspan="3">General</td>
-            </tr>
-            <tr>
-              <td>Overall Rating</td>
-              <td id="p1-overall_rating">...</td>
-              <td id="p2-overall_rating">...</td>
-            </tr>
-            <tr>
-              <td>Potential</td>
-              <td id="p1-potential">...</td>
-              <td id="p2-potential">...</td>
-            </tr>
-            <tr>
-              <td>Height</td>
-              <td id="p1-height">...</td>
-              <td id="p2-height">...</td>
-            </tr>
-            <tr>
-              <td>Weight</td>
-              <td id="p1-weight">...</td>
-              <td id="p2-weight">...</td>
-            </tr>
-            
-            <tr class="stat-category">
-              <td colspan="3">Attacking</td>
-            </tr>
-            <tr>
-              <td>Finishing</td>
-              <td id="p1-finishing">...</td>
-              <td id="p2-finishing">...</td>
-            </tr>
-            <tr>
-              <td>Short Passing</td>
-              <td id="p1-short_passing">...</td>
-              <td id="p2-short_passing">...</td>
-            </tr>
-            <tr>
-              <td>Dribbling</td>
-              <td id="p1-dribbling">...</td>
-              <td id="p2-dribbling">...</td>
-            </tr>
-            
-            <tr class="stat-category">
-              <td colspan="3">Physical</td>
-            </tr>
-            <tr>
-              <td>Sprint Speed</td>
-              <td id="p1-sprint_speed">...</td>
-              <td id="p2-sprint_speed">...</td>
-            </tr>
-            <tr>
-              <td>Acceleration</td>
-              <td id="p1-acceleration">...</td>
-              <td id="p2-acceleration">...</td>
-            </tr>
-            <tr>
-              <td>Stamina</td>
-              <td id="p1-stamina">...</td>
-              <td id="p2-stamina">...</td>
-            </tr>
-            <tr>
-              <td>Strength</td>
-              <td id="p1-strength">...</td>
-              <td id="p2-strength">...</td>
-            </tr>
-
-            <tr class="stat-category">
-              <td colspan="3">Goalkeeping</td>
-            </tr>
-            <tr>
-              <td>GK Diving</td>
-              <td id="p1-gk_diving">...</td>
-              <td id="p2-gk_diving">...</td>
-            </tr>
-            <tr>
-              <td>GK Handling</td>
-              <td id="p1-gk_handling">...</td>
-              <td id="p2-gk_handling">...</td>
-            </tr>
-            <tr>
-              <td>GK Kicking</td>
-              <td id="p1-gk_kicking">...</td>
-              <td id="p2-gk_kicking">...</td>
-            </tr>
-          </tbody>
         </table>
-      </div>
-
-      <div class="content-card mt-4">
-        <div style="padding: 1.5rem;">
-          <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem;">Visual Comparison</h2>
-          <div style="position: relative; height: 300px; width: 100%;">
-            <canvas id="comparisonChart"></canvas>
-          </div>
-        </div>
-      </div>
-
+      </section>
     </main>
-
   </div>
-
-  <script src="js/compare.js"></script> 
-  </body>
+</body>
 </html>
