@@ -1,486 +1,243 @@
-let comparisonChart = null;
+if (archive.init()) {
+  const csv = document.getElementById("export-csv");
+  const pdf = document.getElementById("export-pdf");
+  const table = document.getElementById("comparison-table");
+  const chart = document.getElementById("comparisonChart");
+  const placeholder = document.getElementById("comparison-placeholder");
+  const groups = [
+    ["General", [
+      ["overall_rating", "Overall rating"],
+      ["potential", "Potential"],
+      ["height", "Height", value => archive.measure(value, "cm")],
+      ["weight", "Weight", value => archive.measure(value, "kg", 0.453592)]
+    ]],
+    ["Attacking", [
+      ["finishing", "Finishing"],
+      ["short_passing", "Short passing"],
+      ["dribbling", "Dribbling"]
+    ]],
+    ["Physical", [
+      ["sprint_speed", "Sprint speed"],
+      ["acceleration", "Acceleration"],
+      ["stamina", "Stamina"],
+      ["strength", "Strength"]
+    ]],
+    ["Goalkeeping", [
+      ["gk_diving", "GK diving"],
+      ["gk_handling", "GK handling"],
+      ["gk_kicking", "GK kicking"]
+    ]]
+  ];
+  const chartAttributes = new Set(["overall_rating", "finishing", "short_passing", "dribbling", "sprint_speed", "stamina", "strength"]);
+  const sides = [1, 2].map(number => ({
+    number,
+    input: document.getElementById(`player${number}-search`),
+    results: document.getElementById(`player${number}-suggestions`),
+    status: document.getElementById(`player${number}-status`),
+    column: document.getElementById(`p${number}-table-name`),
+    selected: null,
+    request: null
+  }));
 
-document.addEventListener("DOMContentLoaded", () => {
-  // 1. --- AUTHENTICATION CHECK ---
-  if (localStorage.getItem("isAuthenticated") !== "true") {
-    alert("You must be logged in to view this page.");
-    window.location.href = "login.html";
-    return;
+  function rows() {
+    return groups.map(([group, stats]) => ({
+      group,
+      stats: stats.map(([key, label, format = value => value ?? archive.missing]) => ({
+        key,
+        label,
+        values: sides.map(({ selected }) => selected?.details[key]),
+        formatted: sides.map(({ selected }) => format(selected?.details[key]))
+      }))
+    }));
   }
 
-  // 2. --- POPULATE USER DATA (Header & Logout) ---
-  const userName = localStorage.getItem("userName");
-  const userRole = localStorage.getItem("userRole");
-  const userNameDisplay = document.getElementById("user-name-display");
-  const logoutButton = document.getElementById("logout-button");
-
-  if (userName && userRole) {
-    userNameDisplay.innerHTML = `${userName} (<span>${userRole}</span>)`;
-  }
-
-  logoutButton.addEventListener("click", () => {
-    localStorage.clear();
-    window.location.href = "login.html";
-  });
-
-  // 3. --- SET ACTIVE NAV LINK ---
-  document.getElementById("nav-dashboard")?.classList.remove("active");
-  document.getElementById("nav-players")?.classList.remove("active");
-  document.getElementById("nav-teams")?.classList.remove("active");
-  document.getElementById("nav-statistics")?.classList.remove("active");
-
-  const compareLink = document.getElementById("nav-compare");
-  if (compareLink) {
-    compareLink.classList.add("active");
-  }
-
-  // 4. --- PLAYER SEARCH ELEMENTS ---
-  const player1Input = document.getElementById("player1-search");
-  const player2Input = document.getElementById("player2-search");
-  const player1Suggestions = document.getElementById("player1-suggestions");
-  const player2Suggestions = document.getElementById("player2-suggestions");
-
-  let selectedPlayer1 = null;
-  let selectedPlayer2 = null;
-
-  // 5. --- STAT RENDERING CONFIG ---
-  const statRenderers = {
-    overall_rating: (p) => p.overall_rating ?? "N/A",
-    potential: (p) => p.potential ?? "N/A",
-
-    height: (p) => {
-      if (!p.height) return "N/A";
-      return `${Math.round(p.height)} cm`;
-    },
-
-    weight: (p) => {
-      if (!p.weight) return "N/A";
-      const kg = Math.round(p.weight * 0.453592);
-      return `${kg} kg`;
-    },
-
-    finishing: (p) => p.finishing ?? "N/A",
-    short_passing: (p) => p.short_passing ?? "N/A",
-    dribbling: (p) => p.dribbling ?? "N/A",
-
-    sprint_speed: (p) => p.sprint_speed ?? "N/A",
-    acceleration: (p) => p.acceleration ?? "N/A",
-    stamina: (p) => p.stamina ?? "N/A",
-    strength: (p) => p.strength ?? "N/A",
-
-    gk_diving: (p) => p.gk_diving ?? "N/A",
-    gk_handling: (p) => p.gk_handling ?? "N/A",
-    gk_kicking: (p) => p.gk_kicking ?? "N/A",
-  };
-
-  const statKeys = Object.keys(statRenderers);
-
-  // 6. --- API HELPERS ---
-
-  async function fetchPlayerSuggestions(term) {
-    if (!term || term.length < 2) return [];
-
-    try {
-      const url = `/api/players?search=${encodeURIComponent(term)}&limit=10`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error("Failed to fetch player suggestions");
-      const data = await res.json();
-      return data;
-    } catch (err) {
-      console.error(err);
-      return [];
-    }
-  }
-
-  async function fetchPlayerDetails(id) {
-    try {
-      const res = await fetch(`/api/players/${id}`);
-      if (!res.ok) throw new Error("Failed to fetch player details");
-      const data = await res.json();
-      console.log('Player details fetched:', data); // Debug log
-      return data;
-    } catch (err) {
-      console.error(err);
-      return null;
-    }
-  }
-
-  // 7. --- AUTOCOMPLETE RENDERING ---
-
-  function renderSuggestions(side, players) {
-    const inputEl = side === "player1" ? player1Input : player2Input;
-    const suggestionsEl = side === "player1" ? player1Suggestions : player2Suggestions;
-
-    suggestionsEl.innerHTML = "";
-    if (!players.length) return;
-
-    players.forEach((player) => {
-      const item = document.createElement("div");
-      item.className = "suggestion-item";
-      item.textContent = player.player_name;
-
-      item.addEventListener("click", async () => {
-        console.log('Clicked player:', player); // Debug log
-        
-        inputEl.value = player.player_name;
-        suggestionsEl.innerHTML = "";
-
-        const details = await fetchPlayerDetails(player.id);
-        console.log('Player details after click:', details); // Debug log
-        
-        if (!details) {
-          console.error('No details found for player:', player.id);
-          return;
-        }
-
-        if (side === "player1") {
-          if (selectedPlayer2 && selectedPlayer2.id === details.id) {
-            alert("That player is already selected on the right side.");
-            return;
-          }
-          selectedPlayer1 = details;
-        } else {
-          if (selectedPlayer1 && selectedPlayer1.id === details.id) {
-            alert("That player is already selected on the left side.");
-            return;
-          }
-          selectedPlayer2 = details;
-        }
-
-        updateComparison();
-        updateChart(selectedPlayer1, selectedPlayer2);
-      });
-
-      suggestionsEl.appendChild(item);
+  function renderComparison() {
+    const ready = sides.every(side => side.selected);
+    csv.disabled = pdf.disabled = !ready;
+    placeholder.textContent = "Choose two players to compare FIFA ratings out of 100.";
+    placeholder.hidden = ready;
+    sides.forEach(side => {
+      side.column.textContent = side.selected?.details.player_name || `Player ${side.number}`;
     });
+
+    const data = rows();
+    const fragment = document.createDocumentFragment();
+    for (const { group, stats } of data) {
+      const heading = document.createElement("tr");
+      heading.className = "stat-category";
+      const cell = document.createElement("th");
+      cell.colSpan = 3;
+      cell.scope = "rowgroup";
+      cell.textContent = group;
+      heading.append(cell);
+      const section = document.createElement("tbody");
+      section.append(heading);
+      for (const { key, label, values, formatted } of stats) {
+        const row = archive.tableRow([label, ...formatted], { firstHeader: true });
+        row.cells[1].id = `p1-${key}`;
+        row.cells[2].id = `p2-${key}`;
+        if (values.every(value => typeof value === "number") && values[0] !== values[1]) {
+          row.cells[values[0] > values[1] ? 1 : 2].classList.add("higher-value");
+        }
+        section.append(row);
+      }
+      fragment.append(section);
+    }
+    Array.from(table.tBodies).forEach(body => body.remove());
+    table.append(fragment);
+
+    chart.replaceChildren();
+    if (!ready) return;
+    if (!data.some(({ stats }) => stats.some(({ key, values }) =>
+      chartAttributes.has(key) && values.some(value => typeof value === "number")
+    ))) {
+      placeholder.textContent = "No chart ratings were recorded for these players.";
+      placeholder.hidden = false;
+      return;
+    }
+
+    const legend = document.createElement("ul");
+    legend.className = "comparison-legend";
+    for (const side of sides) {
+      const name = document.createElement("li");
+      name.textContent = side.selected.details.player_name;
+      legend.append(name);
+    }
+    chart.append(legend);
+
+    for (const { stats } of data) {
+      for (const { key, label, values } of stats) {
+        if (!chartAttributes.has(key)) continue;
+        const pair = document.createElement("div");
+        pair.className = "comparison-pair";
+        const heading = document.createElement("h3");
+        heading.textContent = label;
+        pair.append(heading);
+        values.forEach((value, index) => {
+          const entry = document.createElement("div");
+          entry.className = "comparison-bar";
+          const track = document.createElement("span");
+          track.className = "comparison-track";
+          track.setAttribute("aria-hidden", "true");
+          const fill = document.createElement("span");
+          fill.style.width = `${typeof value === "number" ? Math.max(0, Math.min(100, value)) : 0}%`;
+          track.append(fill);
+          const score = document.createElement("span");
+          score.textContent = value ?? archive.missing;
+          score.setAttribute("aria-label", `${sides[index].selected.details.player_name}: ${value ?? "rating unavailable"}`);
+          entry.append(track, score);
+          pair.append(entry);
+        });
+        chart.append(pair);
+      }
+    }
   }
 
-  function setupSearchInput(side) {
-    const inputEl = side === "player1" ? player1Input : player2Input;
-    const suggestionsEl = side === "player1" ? player1Suggestions : player2Suggestions;
+  function dismiss(side) {
+    side.results.hidden = true;
+    side.results.replaceChildren();
+  }
 
-    let timeoutId = null;
+  function setupSearch(side, other) {
+    let timer;
+    const { input, results, status } = side;
 
-    inputEl.addEventListener("input", () => {
-      const term = inputEl.value.trim();
-      clearTimeout(timeoutId);
-
-      if (term.length < 2) {
-        suggestionsEl.innerHTML = "";
-        return;
+    input.addEventListener("input", () => {
+      clearTimeout(timer);
+      side.request?.abort();
+      if (side.selected) {
+        side.selected = null;
+        renderComparison();
       }
+      const term = input.value.trim();
+      dismiss(side);
+      status.textContent = term.length === 1 ? "Enter at least two letters." : "";
+      if (term.length < 2) return;
 
-      timeoutId = setTimeout(async () => {
-        const players = await fetchPlayerSuggestions(term);
-        renderSuggestions(side, players);
+      timer = setTimeout(async () => {
+        const request = new AbortController();
+        side.request = request;
+        status.textContent = "Searching…";
+        try {
+          const players = await archive.request(`/api/players?search=${encodeURIComponent(term)}&limit=10`, {
+            signal: request.signal
+          });
+          if (request.signal.aborted) return;
+          const matches = players.map(player => {
+            const item = document.createElement("li");
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = player.player_name;
+            button.addEventListener("click", async () => {
+              input.value = player.player_name;
+              input.focus();
+              dismiss(side);
+              if (other.selected?.id === player.id) {
+                status.textContent = "This player is already selected.";
+                return;
+              }
+              status.textContent = "Loading attributes…";
+              try {
+                const details = await archive.request(`/api/players/${encodeURIComponent(player.id)}`, {
+                  signal: request.signal
+                });
+                if (request.signal.aborted) return;
+                if (!details.player_name) throw new Error("No profile was found for this player.");
+                if (other.selected?.id === player.id) throw new Error("This player is already selected.");
+                side.selected = { id: player.id, details };
+                status.textContent = "Player selected.";
+                renderComparison();
+              } catch (error) {
+                if (!request.signal.aborted) status.textContent = error.message;
+              }
+            });
+            item.append(button);
+            return item;
+          });
+          results.replaceChildren(...matches);
+          results.hidden = matches.length === 0;
+          status.textContent = matches.length ? `${matches.length} matching players` : "No matching players.";
+        } catch (error) {
+          if (!request.signal.aborted) status.textContent = error.message;
+        }
       }, 250);
     });
 
-    // Close suggestions when input loses focus
-    inputEl.addEventListener("blur", () => {
-      setTimeout(() => {
-        suggestionsEl.innerHTML = "";
-      }, 200);
-    });
-
-    // Allow pressing Enter to select first suggestion
-    inputEl.addEventListener("keydown", async (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        const firstSuggestion = suggestionsEl.querySelector('.suggestion-item');
-        if (firstSuggestion) {
-          firstSuggestion.click();
-        }
+    input.addEventListener("keydown", event => {
+      const first = results.querySelector("button");
+      if (event.key === "ArrowDown" && first) {
+        event.preventDefault();
+        first.focus();
+      }
+      if (event.key === "Enter" && first) {
+        event.preventDefault();
+        first.click();
       }
     });
-  }
 
-  // 8. --- UPDATE TABLE ---
-  function updateComparison() {
-    console.log('Updating comparison:', { selectedPlayer1, selectedPlayer2 }); // Debug log
-    
-    statKeys.forEach((stat) => {
-      const p1Cell = document.getElementById(`p1-${stat}`);
-      const p2Cell = document.getElementById(`p2-${stat}`);
-
-      if (p1Cell) {
-        p1Cell.textContent = selectedPlayer1 ? statRenderers[stat](selectedPlayer1) : "...";
-        // Add visual comparison (highlight higher values)
-        if (selectedPlayer1 && selectedPlayer2) {
-          const val1 = parseFloat(selectedPlayer1[stat]) || 0;
-          const val2 = parseFloat(selectedPlayer2[stat]) || 0;
-          p1Cell.className = val1 > val2 ? 'higher-value' : (val1 < val2 ? 'lower-value' : '');
-        } else {
-          p1Cell.className = '';
-        }
-      }
-
-      if (p2Cell) {
-        p2Cell.textContent = selectedPlayer2 ? statRenderers[stat](selectedPlayer2) : "...";
-        // Add visual comparison (highlight higher values)
-        if (selectedPlayer1 && selectedPlayer2) {
-          const val1 = parseFloat(selectedPlayer1[stat]) || 0;
-          const val2 = parseFloat(selectedPlayer2[stat]) || 0;
-          p2Cell.className = val2 > val1 ? 'higher-value' : (val2 < val1 ? 'lower-value' : '');
-        } else {
-          p2Cell.className = '';
-        }
+    input.closest(".comparison-search").addEventListener("keydown", event => {
+      if (event.key === "Escape" && !results.hidden) {
+        input.focus();
+        dismiss(side);
+        status.textContent = "";
       }
     });
   }
 
-  // 9. --- DEFAULT PLAYERS ---
-  async function loadDefaultPlayers() {
-    try {
-      // Try to find some players in the database
-      const [popularPlayers] = await Promise.all([
-        fetchPlayerSuggestions("a") // Get first 10 players
-      ]);
-
-      if (popularPlayers.length >= 2) {
-        // Use first two players as defaults
-        player1Input.value = popularPlayers[0].player_name;
-        selectedPlayer1 = await fetchPlayerDetails(popularPlayers[0].id);
-        
-        player2Input.value = popularPlayers[1].player_name;
-        selectedPlayer2 = await fetchPlayerDetails(popularPlayers[1].id);
-      }
-
-      updateComparison();
-    } catch (err) {
-      console.error("Error loading default players:", err);
-    }
+  function exportRows() {
+    return rows().flatMap(({ group, stats }) => [
+      [group, "", ""],
+      ...stats.map(({ label, formatted }) => [label, ...formatted])
+    ]);
   }
 
-  // 10 --- CHART ---
-  function updateChart(p1, p2) {
-    if (p1 == null || p2 == null) {return;}
-
-    const ctx = document.getElementById('comparisonChart').getContext('2d');
-
-    if (comparisonChart) {
-      comparisonChart.destroy();
-    }
-
-    comparisonChart = new Chart(ctx, {
-      type: 'bar',
-      data: {
-        labels: ['Overall', 'Finishing', 'Passing', 'Dribbling', 'Speed', 'Stamina', 'Strength'],
-        datasets: [
-          {
-            label: p1.player_name,
-            data: [
-              p1.overall_rating, p1.finishing, p1.short_passing, 
-              p1.dribbling, p1.sprint_speed, p1.stamina, p1.strength
-            ],
-            backgroundColor: '#212529',
-            borderRadius: 4,
-            barPercentage: 0.6,
-          },
-          {
-            label: p2.player_name,
-            data: [
-              p2.overall_rating, p2.finishing, p2.short_passing, 
-              p2.dribbling, p2.sprint_speed, p2.stamina, p2.strength
-            ],
-            backgroundColor: '#e9ecef',
-            borderRadius: 4,
-            barPercentage: 0.6,
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: {
-            position: 'top',
-          }
-        },
-        scales: {
-          y: {
-            beginAtZero: true,
-            max: 100
-          }
-        }
-      }
-    });
+  function exportHeaders() {
+    return ["Attribute", ...sides.map(side => side.selected.details.player_name)];
   }
 
-  // 12. --- EXPORT FUNCTIONALITY ---
-  const exportCsvButton = document.getElementById("export-csv");
-  const exportPdfButton = document.getElementById("export-pdf");
-
-  if (exportCsvButton) {
-    exportCsvButton.addEventListener("click", exportComparisonToCSV);
-  }
-
-  if (exportPdfButton) {
-    exportPdfButton.addEventListener("click", exportComparisonToPDF);
-  }
-
-  function exportComparisonToCSV() {
-    if (!selectedPlayer1 || !selectedPlayer2) {
-      alert("Please select both players to export comparison");
-      return;
-    }
-
-    // Create CSV content
-    const headers = ["Statistic", selectedPlayer1.player_name, selectedPlayer2.player_name];
-    const rows = [
-      ["Overall Rating", selectedPlayer1.overall_rating || "N/A", selectedPlayer2.overall_rating || "N/A"],
-      ["Potential", selectedPlayer1.potential || "N/A", selectedPlayer2.potential || "N/A"],
-      ["Height", `${Math.round(selectedPlayer1.height) || "N/A"} cm`, `${Math.round(selectedPlayer2.height) || "N/A"} cm`],
-      ["Weight", `${Math.round((selectedPlayer1.weight || 0) * 0.453592) || "N/A"} kg`, `${Math.round((selectedPlayer2.weight || 0) * 0.453592) || "N/A"} kg`],
-      [],
-      ["Finishing", selectedPlayer1.finishing || "N/A", selectedPlayer2.finishing || "N/A"],
-      ["Short Passing", selectedPlayer1.short_passing || "N/A", selectedPlayer2.short_passing || "N/A"],
-      ["Dribbling", selectedPlayer1.dribbling || "N/A", selectedPlayer2.dribbling || "N/A"],
-      [],
-      ["Sprint Speed", selectedPlayer1.sprint_speed || "N/A", selectedPlayer2.sprint_speed || "N/A"],
-      ["Acceleration", selectedPlayer1.acceleration || "N/A", selectedPlayer2.acceleration || "N/A"],
-      ["Stamina", selectedPlayer1.stamina || "N/A", selectedPlayer2.stamina || "N/A"],
-      ["Strength", selectedPlayer1.strength || "N/A", selectedPlayer2.strength || "N/A"],
-      [],
-      ["GK Diving", selectedPlayer1.gk_diving || "N/A", selectedPlayer2.gk_diving || "N/A"],
-      ["GK Handling", selectedPlayer1.gk_handling || "N/A", selectedPlayer2.gk_handling || "N/A"],
-      ["GK Kicking", selectedPlayer1.gk_kicking || "N/A", selectedPlayer2.gk_kicking || "N/A"]
-    ];
-
-    const csvContent = [
-      headers.join(","),
-      ...rows.map(row => row.map(cell => `"${cell}"`).join(","))
-    ].join("\n");
-
-    // Create and download file
-    const blob = new Blob([csvContent], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `player_comparison_${selectedPlayer1.player_name}_vs_${selectedPlayer2.player_name}_${new Date().toISOString().split('T')[0]}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  }
-
-  function exportComparisonToPDF() {
-    if (!selectedPlayer1 || !selectedPlayer2) {
-      alert("Please select both players to export comparison");
-      return;
-    }
-
-    // Create a simple PDF using window.print() with custom styles
-    const printWindow = window.open('', '_blank');
-    const printContent = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <title>Player Comparison Export</title>
-        <style>
-          body { font-family: Arial, sans-serif; margin: 20px; }
-          h1 { color: #333; border-bottom: 2px solid #333; padding-bottom: 10px; }
-          .comparison-header { 
-            display: flex; 
-            justify-content: space-between; 
-            margin-bottom: 20px; 
-            background: #f5f5f5; 
-            padding: 15px; 
-            border-radius: 5px;
-          }
-          .player-card { text-align: center; flex: 1; }
-          .player-name { font-size: 1.2em; font-weight: bold; margin-bottom: 10px; }
-          .vs { align-self: center; font-weight: bold; color: #666; }
-          table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-          th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-          th { background-color: #f5f5f5; font-weight: bold; }
-          .stat-category { background-color: #e9ecef; font-weight: bold; }
-          .higher-value { background-color: #d4edda; }
-          .export-info { margin-bottom: 20px; color: #666; font-size: 0.9em; }
-        </style>
-      </head>
-      <body>
-        <h1>Player Comparison Report</h1>
-        <div class="export-info">
-          <p>Generated on: ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}</p>
-        </div>
-        
-        <div class="comparison-header">
-          <div class="player-card">
-            <div class="player-name">${selectedPlayer1.player_name}</div>
-          </div>
-          <div class="vs">VS</div>
-          <div class="player-card">
-            <div class="player-name">${selectedPlayer2.player_name}</div>
-          </div>
-        </div>
-
-        <table>
-          <thead>
-            <tr>
-              <th>Statistic</th>
-              <th>${selectedPlayer1.player_name}</th>
-              <th>${selectedPlayer2.player_name}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="stat-category">
-              <td colspan="3">General</td>
-            </tr>
-            ${createComparisonRow("Overall Rating", selectedPlayer1.overall_rating, selectedPlayer2.overall_rating)}
-            ${createComparisonRow("Potential", selectedPlayer1.potential, selectedPlayer2.potential)}
-            ${createComparisonRow("Height", selectedPlayer1.height ? Math.round(selectedPlayer1.height) + " cm" : "N/A", selectedPlayer2.height ? Math.round(selectedPlayer2.height) + " cm" : "N/A")}
-            ${createComparisonRow("Weight", selectedPlayer1.weight ? Math.round(selectedPlayer1.weight * 0.453592) + " kg" : "N/A", selectedPlayer2.weight ? Math.round(selectedPlayer2.weight * 0.453592) + " kg" : "N/A")}
-            
-            <tr class="stat-category">
-              <td colspan="3">Attacking</td>
-            </tr>
-            ${createComparisonRow("Finishing", selectedPlayer1.finishing, selectedPlayer2.finishing)}
-            ${createComparisonRow("Short Passing", selectedPlayer1.short_passing, selectedPlayer2.short_passing)}
-            ${createComparisonRow("Dribbling", selectedPlayer1.dribbling, selectedPlayer2.dribbling)}
-            
-            <tr class="stat-category">
-              <td colspan="3">Physical</td>
-            </tr>
-            ${createComparisonRow("Sprint Speed", selectedPlayer1.sprint_speed, selectedPlayer2.sprint_speed)}
-            ${createComparisonRow("Acceleration", selectedPlayer1.acceleration, selectedPlayer2.acceleration)}
-            ${createComparisonRow("Stamina", selectedPlayer1.stamina, selectedPlayer2.stamina)}
-            ${createComparisonRow("Strength", selectedPlayer1.strength, selectedPlayer2.strength)}
-            
-            <tr class="stat-category">
-              <td colspan="3">Goalkeeping</td>
-            </tr>
-            ${createComparisonRow("GK Diving", selectedPlayer1.gk_diving, selectedPlayer2.gk_diving)}
-            ${createComparisonRow("GK Handling", selectedPlayer1.gk_handling, selectedPlayer2.gk_handling)}
-            ${createComparisonRow("GK Kicking", selectedPlayer1.gk_kicking, selectedPlayer2.gk_kicking)}
-          </tbody>
-        </table>
-      </body>
-      </html>
-    `;
-
-    printWindow.document.write(printContent);
-    printWindow.document.close();
-    printWindow.print();
-  }
-
-  function createComparisonRow(statName, value1, value2) {
-    const val1 = parseFloat(value1) || 0;
-    const val2 = parseFloat(value2) || 0;
-    const p1Class = val1 > val2 ? 'higher-value' : '';
-    const p2Class = val2 > val1 ? 'higher-value' : '';
-    
-    return `
-      <tr>
-        <td>${statName}</td>
-        <td class="${p1Class}">${value1 || "N/A"}</td>
-        <td class="${p2Class}">${value2 || "N/A"}</td>
-      </tr>
-    `;
-  }
-
-  // 12. --- INIT ---
-  setupSearchInput("player1");
-  setupSearchInput("player2");
-  loadDefaultPlayers();
-});
+  csv.addEventListener("click", () => archive.downloadCsv("archived-player-comparison.csv", [exportHeaders(), ...exportRows()]));
+  pdf.addEventListener("click", () => archive.printTable("Archived player comparison", exportHeaders(), exportRows()));
+  setupSearch(sides[0], sides[1]);
+  setupSearch(sides[1], sides[0]);
+  renderComparison();
+}

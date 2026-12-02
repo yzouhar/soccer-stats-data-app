@@ -1,6 +1,7 @@
 const express = require('express');
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
+const { existsSync } = require('fs');
 const cors = require('cors');
 
 const app = express();
@@ -12,75 +13,110 @@ app.use(express.json());
 // Serve frontend files
 app.use(express.static(path.join(__dirname, '../frontend')));
 
-// TWO SEPARATE DATABASE CONNECTIONS:
-
-// 1. READ-WRITE: For sports data (players, teams, matches) - CHANGED TO READ-WRITE
 const sportsDbPath = path.join(__dirname, 'database', 'database.sqlite');
-const sportsDb = new sqlite3.Database(sportsDbPath, (err) => {
-  if (err) {
-    console.error('Error opening sports database:', err.message);
-  } else {
-    console.log('Connected to SPORTS database');
-    createIndexes(sportsDb);
-    
-    // Create external_matches table if it doesn't exist
-    sportsDb.run(`CREATE TABLE IF NOT EXISTS external_matches (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      external_id INTEGER UNIQUE,
-      home_team TEXT NOT NULL,
-      away_team TEXT NOT NULL,
-      home_score INTEGER,
-      away_score INTEGER,
-      status TEXT,
-      match_date TEXT,
-      competition TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    )`, (err) => {
-      if (err) {
-        console.error('Error creating external_matches table:', err.message);
-      } else {
-        console.log('External matches table ready');
+let sportsDb;
+const archiveReady = new Promise((resolve) => {
+  if (!existsSync(sportsDbPath)) return resolve(false);
+
+  sportsDb = new sqlite3.Database(sportsDbPath, sqlite3.OPEN_READWRITE, (openError) => {
+    if (openError) {
+      console.error('Could not open the historical archive:', openError.message);
+      return resolve(false);
+    }
+
+    const tables = ['Player', 'Player_Attributes', 'Team', 'Team_Attributes', 'League', 'Country'];
+    sportsDb.all(
+      `SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (${tables.map(() => '?').join(', ')})`,
+      tables,
+      (error, rows) => {
+        if (error || rows.length !== tables.length) return resolve(false);
+
+        sportsDb.exec(`
+          CREATE INDEX IF NOT EXISTS idx_player_attributes_player_api_id ON Player_Attributes(player_api_id);
+          CREATE INDEX IF NOT EXISTS idx_player_attributes_overall_rating ON Player_Attributes(overall_rating);
+          CREATE INDEX IF NOT EXISTS idx_player_attributes_potential ON Player_Attributes(potential);
+          CREATE INDEX IF NOT EXISTS idx_player_attributes_date ON Player_Attributes(date);
+          CREATE INDEX IF NOT EXISTS idx_player_attributes_preferred_foot ON Player_Attributes(preferred_foot);
+          CREATE INDEX IF NOT EXISTS idx_player_player_api_id ON Player(player_api_id);
+          CREATE INDEX IF NOT EXISTS idx_player_name ON Player(player_name);
+        `, (indexError) => {
+          if (indexError) console.error('Could not index the historical archive:', indexError.message);
+          resolve(true);
+        });
       }
-    });
-  }
+    );
+  });
 });
 
-// Add the createIndexes function definition
-const createIndexes = (sportsDb) => {
-  console.log('Creating performance indexes...');
-  
-  // Indexes for Player_Attributes table
-  sportsDb.run('CREATE INDEX IF NOT EXISTS idx_player_attributes_player_api_id ON Player_Attributes(player_api_id)');
-  sportsDb.run('CREATE INDEX IF NOT EXISTS idx_player_attributes_overall_rating ON Player_Attributes(overall_rating)');
-  sportsDb.run('CREATE INDEX IF NOT EXISTS idx_player_attributes_potential ON Player_Attributes(potential)');
-  sportsDb.run('CREATE INDEX IF NOT EXISTS idx_player_attributes_date ON Player_Attributes(date)');
-  sportsDb.run('CREATE INDEX IF NOT EXISTS idx_player_attributes_preferred_foot ON Player_Attributes(preferred_foot)');
-  
-  // Indexes for Player table
-  sportsDb.run('CREATE INDEX IF NOT EXISTS idx_player_player_api_id ON Player(player_api_id)');
-  sportsDb.run('CREATE INDEX IF NOT EXISTS idx_player_name ON Player(player_name)');
-  
-  console.log('Performance indexes created');
-};
-
-// 2. READ-WRITE: For user authentication data
-const authDbPath = path.join(__dirname, 'database', 'users_database.sqlite');
-const authDb = new sqlite3.Database(authDbPath, (err) => {
-  if (err) {
-    console.error('Error opening auth database:', err.message);
-  } else {
-    console.log('Connected to AUTH database');
-    
-    // Create users table if it doesn't exist
-    authDb.run(`CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      name TEXT NOT NULL,
-      email TEXT UNIQUE NOT NULL,
-      password TEXT NOT NULL,
-      role TEXT DEFAULT 'user',
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    )`);
+app.use(['/api/players', '/api/teams', '/api/leagues', '/api/search', '/api/stats', '/api/views'],
+  async (req, res, next) => {
+    if (await archiveReady) return next();
+    res.status(503).json({ error: 'The historical archive is not installed on this server.' });
   }
+);
+
+const matchesDb = new sqlite3.Database(path.join(__dirname, 'database', 'matches_database.sqlite'));
+const matchesReady = new Promise((resolve, reject) => {
+  matchesDb.run(`CREATE TABLE IF NOT EXISTS external_matches (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    external_id INTEGER UNIQUE,
+    home_team TEXT NOT NULL,
+    away_team TEXT NOT NULL,
+    home_score INTEGER,
+    away_score INTEGER,
+    status TEXT,
+    match_date TEXT,
+    competition TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`, (error) => error ? reject(error) : resolve());
+});
+
+function migrateSavedMatches() {
+  if (!existsSync(sportsDbPath)) return;
+
+  return new Promise((resolve) => {
+    matchesDb.run('ATTACH DATABASE ? AS legacy', [sportsDbPath], (attachError) => {
+      if (attachError) {
+        console.error('Could not open legacy saved matches:', attachError.message);
+        return resolve();
+      }
+
+      function detach(error) {
+        if (error) console.error('Could not copy legacy saved matches:', error.message);
+        matchesDb.run('DETACH DATABASE legacy', (detachError) => {
+          if (detachError) console.error('Could not close the legacy database:', detachError.message);
+          resolve();
+        });
+      }
+
+      matchesDb.get("SELECT 1 FROM legacy.sqlite_master WHERE type = 'table' AND name = 'external_matches'",
+        (error, table) => {
+          if (error || !table) return detach(error);
+          matchesDb.run(`
+            INSERT OR IGNORE INTO external_matches (
+              external_id, home_team, away_team, home_score, away_score, status, match_date, competition, created_at
+            )
+            SELECT external_id, home_team, away_team, home_score, away_score, status, match_date, competition, created_at
+            FROM legacy.external_matches
+            WHERE external_id IS NOT NULL
+          `, detach);
+        }
+      );
+    });
+  });
+}
+
+const authDbPath = path.join(__dirname, 'database', 'users_database.sqlite');
+const authDb = new sqlite3.Database(authDbPath);
+const authReady = new Promise((resolve, reject) => {
+  authDb.run(`CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    email TEXT UNIQUE NOT NULL,
+    password TEXT NOT NULL,
+    role TEXT DEFAULT 'user',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`, (error) => error ? reject(error) : resolve());
 });
 
 // Import and use auth routes (pass the authDb)
@@ -120,7 +156,7 @@ app.get('/api/players', (req, res) => {
 // Get specific player by ID
 app.get('/api/players/:id', (req, res) => {
   const query = `
-    SELECT p.*, pa.* 
+    SELECT pa.*, p.*
     FROM Player p 
     LEFT JOIN Player_Attributes pa ON p.player_api_id = pa.player_api_id 
     WHERE p.id = ? 
@@ -170,7 +206,7 @@ app.get('/api/teams', (req, res) => {
 // Get team with attributes
 app.get('/api/teams/:id', (req, res) => {
   const query = `
-    SELECT t.*, ta.* 
+    SELECT ta.*, t.*
     FROM Team t 
     LEFT JOIN Team_Attributes ta ON t.team_api_id = ta.team_api_id 
     WHERE t.id = ? 
@@ -368,63 +404,55 @@ app.get('/api/stats/highest-potential', (req, res) => {
   });
 });
 
-// Get average player age
+// Use each player's last rated date to report age within the archive.
 app.get('/api/stats/avg-player-age', (req, res) => {
   const query = `
-    SELECT AVG(
-      (julianday('now') - julianday(substr(birthday, 1, 10))) / 365.25
-    ) as avg_age
-    FROM Player 
-    WHERE birthday IS NOT NULL 
-    AND birthday != ''
-    AND birthday LIKE '____-__-__%'
+    WITH latest AS (
+      SELECT player_api_id, MAX(date) AS rated_at
+      FROM Player_Attributes
+      WHERE overall_rating IS NOT NULL
+      GROUP BY player_api_id
+    )
+    SELECT AVG((julianday(latest.rated_at) - julianday(p.birthday)) / 365.25) AS avg_age
+    FROM Player p
+    JOIN latest ON p.player_api_id = latest.player_api_id
+    WHERE julianday(p.birthday) <= julianday(latest.rated_at)
   `;
-  
-  sportsDb.get(query, [], (err, row) => {
-    if (err) {
-      console.error('Error in avg-player-age route:', err);
-      // Fallback to a simpler query if the date calculation fails
-      const fallbackQuery = `
-        SELECT 25.5 as avg_age
-        FROM Player 
-        LIMIT 1
-      `;
-      
-      sportsDb.get(fallbackQuery, [], (err, fallbackRow) => {
-        if (err) {
-          res.json({ avg_age: 25.5 }); // Hardcoded fallback
-          return;
-        }
-        res.json({ avg_age: fallbackRow.avg_age });
-      });
-      return;
+
+  sportsDb.get(query, [], (error, row) => {
+    if (error) {
+      console.error('Could not calculate archive player age:', error.message);
+      return res.status(500).json({ error: 'Could not calculate archive player age.' });
     }
-    res.json({ avg_age: row.avg_age || 25.5 });
+    res.json({ avg_age: row.avg_age });
   });
 });
 
-// Get top goal scorers (using relevant attributes)
+// Rank each player's strongest recorded finishing snapshot.
 app.get('/api/stats/top-scorers', (req, res) => {
   const query = `
-    SELECT p.player_name as name, 
-           COALESCE(pa.finishing, 0) as goals,
-           COALESCE(pa.shot_power, 0) as shot_power,
-           COALESCE(pa.long_shots, 0) as long_shots
-    FROM Player p
-    JOIN Player_Attributes pa ON p.player_api_id = pa.player_api_id
-    WHERE pa.finishing IS NOT NULL 
-      AND pa.shot_power IS NOT NULL
-      AND pa.long_shots IS NOT NULL
-    GROUP BY p.player_api_id
-    ORDER BY (pa.finishing + pa.shot_power + pa.long_shots) DESC
+    WITH snapshots AS (
+      SELECT p.player_name AS name, pa.finishing, pa.shot_power, pa.long_shots,
+             pa.finishing + pa.shot_power + pa.long_shots AS score,
+             ROW_NUMBER() OVER (
+               PARTITION BY p.player_api_id
+               ORDER BY pa.finishing + pa.shot_power + pa.long_shots DESC, pa.date DESC, pa.id DESC
+             ) AS rank
+      FROM Player p
+      JOIN Player_Attributes pa ON p.player_api_id = pa.player_api_id
+      WHERE pa.finishing IS NOT NULL AND pa.shot_power IS NOT NULL AND pa.long_shots IS NOT NULL
+    )
+    SELECT name, finishing AS goals, finishing, shot_power, long_shots
+    FROM snapshots
+    WHERE rank = 1
+    ORDER BY score DESC, name
     LIMIT 10
   `;
-  
-  sportsDb.all(query, [], (err, rows) => {
-    if (err) {
-      console.error('Error fetching top scorers:', err);
-      res.status(500).json({ error: err.message });
-      return;
+
+  sportsDb.all(query, [], (error, rows) => {
+    if (error) {
+      console.error('Could not fetch archive finishing ratings:', error.message);
+      return res.status(500).json({ error: 'Could not load finishing ratings.' });
     }
     res.json(rows);
   });
@@ -433,22 +461,25 @@ app.get('/api/stats/top-scorers', (req, res) => {
 // Get top playmakers (using passing and vision attributes)
 app.get('/api/stats/top-playmakers', (req, res) => {
   const query = `
-    SELECT p.player_name as name, 
-           COALESCE(pa.vision, 0) as vision,
-           COALESCE(pa.short_passing, 0) as short_passing,
-           COALESCE(pa.long_passing, 0) as long_passing,
-           COALESCE(pa.crossing, 0) as crossing
-    FROM Player p
-    JOIN Player_Attributes pa ON p.player_api_id = pa.player_api_id
-    WHERE pa.vision IS NOT NULL 
-      AND pa.short_passing IS NOT NULL
-      AND pa.long_passing IS NOT NULL
-      AND pa.crossing IS NOT NULL
-    GROUP BY p.player_api_id
-    ORDER BY (pa.vision + pa.short_passing + pa.long_passing + pa.crossing) DESC
+    WITH snapshots AS (
+      SELECT p.player_name AS name, pa.vision, pa.short_passing, pa.long_passing, pa.crossing,
+             pa.vision + pa.short_passing + pa.long_passing AS score,
+             ROW_NUMBER() OVER (
+               PARTITION BY p.player_api_id
+               ORDER BY pa.vision + pa.short_passing + pa.long_passing DESC, pa.date DESC, pa.id DESC
+             ) AS rank
+      FROM Player p
+      JOIN Player_Attributes pa ON p.player_api_id = pa.player_api_id
+      WHERE pa.vision IS NOT NULL AND pa.short_passing IS NOT NULL
+        AND pa.long_passing IS NOT NULL AND pa.crossing IS NOT NULL
+    )
+    SELECT name, vision, short_passing, long_passing, crossing
+    FROM snapshots
+    WHERE rank = 1
+    ORDER BY score DESC, name
     LIMIT 10
   `;
-  
+
   sportsDb.all(query, [], (err, rows) => {
     if (err) {
       console.error('Error fetching top playmakers:', err);
@@ -459,98 +490,82 @@ app.get('/api/stats/top-playmakers', (req, res) => {
   });
 });
 
-// External API integration for live match data
+// Current scores, fixtures, and standings
+const currentSoccer = require('./current-soccer').createCurrentSoccer();
+
 app.get('/api/external/matches', async (req, res) => {
   try {
-    
-    const response = await fetch('https://api.football-data.org/v4/matches', {
-      headers: {
-        'X-Auth-Token': 'f0969796569944498db75ea1aaccc5cb'
-      }
-    });
-    
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-    }
-    
-    const data = await response.json();
-    res.json(data);
-    
+    const { status, body } = await currentSoccer(req.query.league);
+    res.set('Cache-Control', 'no-store').status(status).json(body);
   } catch (error) {
-    console.error('Error fetching external data:', error.message);
-    res.status(500).json({ error: 'Failed to fetch external data: ' + error.message });
+    console.error('Error preparing current soccer data:', error.message);
+    res.status(500).json({ error: 'Unable to prepare current soccer data.' });
   }
 });
 
-// Save external data to your database
+// Save current matches, preserving the existing saved-match workflow.
 app.post('/api/external/save-matches', async (req, res) => {
-  try {
-    const { matches } = req.body;
-    
-    if (!matches || !matches.matches) {
-      return res.status(400).json({ error: 'Invalid matches data' });
-    }
-
-    let savedCount = 0;
-    let errors = [];
-
-    // Process each match
-    for (const match of matches.matches) {
-      try {
-        const result = await new Promise((resolve, reject) => {
-          sportsDb.run(
-            `INSERT OR IGNORE INTO external_matches 
-             (external_id, home_team, away_team, home_score, away_score, status, match_date, competition) 
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-              match.id,
-              match.homeTeam?.name || 'Unknown',
-              match.awayTeam?.name || 'Unknown',
-              match.score?.fullTime?.home ?? null,
-              match.score?.fullTime?.away ?? null,
-              match.status,
-              match.utcDate,
-              match.competition?.name || 'Unknown'
-            ],
-            function(err) {
-              if (err) {
-                reject(err);
-              } else {
-                resolve(this.changes);
-              }
-            }
-          );
-        });
-        
-        if (result > 0) {
-          savedCount++;
-        }
-      } catch (err) {
-        errors.push(`Match ${match.id}: ${err.message}`);
-      }
-    }
-
-    res.json({ 
-      success: true, 
-      saved: savedCount,
-      total: matches.matches.length,
-      errors: errors.length > 0 ? errors : undefined
-    });
-    
-  } catch (error) {
-    console.error('Error saving external data:', error);
-    res.status(500).json({ error: 'Failed to save external data: ' + error.message });
+  const feed = req.body?.matches;
+  if (!Array.isArray(feed?.matches)) {
+    return res.status(400).json({ error: 'Invalid matches data' });
   }
+
+  let saved = 0;
+  const errors = [];
+  for (const match of feed.matches) {
+    if (!Number.isSafeInteger(match?.id) || match.id <= 0) {
+      errors.push('Match is missing a valid ID.');
+      continue;
+    }
+
+    // Keep OpenLigaDB IDs separate from the positive IDs of the original provider.
+    const externalId = feed.source?.name === 'OpenLigaDB' ? -match.id : match.id;
+    try {
+      saved += await new Promise((resolve, reject) => {
+        matchesDb.run(
+          `INSERT INTO external_matches
+            (external_id, home_team, away_team, home_score, away_score, status, match_date, competition)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(external_id) DO UPDATE SET
+              home_team = excluded.home_team, away_team = excluded.away_team,
+              home_score = excluded.home_score, away_score = excluded.away_score,
+              status = excluded.status, match_date = excluded.match_date, competition = excluded.competition
+            WHERE external_matches.status IS NOT 'FINISHED' OR excluded.status = 'FINISHED'`,
+          [
+            externalId,
+            match.homeTeam?.name || 'Unknown',
+            match.awayTeam?.name || 'Unknown',
+            match.score?.fullTime?.home ?? null,
+            match.score?.fullTime?.away ?? null,
+            match.status,
+            match.utcDate,
+            match.competition?.name || 'Unknown'
+          ],
+          function (error) {
+            if (error) reject(error);
+            else resolve(this.changes);
+          }
+        );
+      });
+    } catch (error) {
+      console.error('Error saving external match:', error.message);
+      errors.push(`Unable to save match ${match.id}.`);
+    }
+  }
+
+  res.json({
+    success: errors.length === 0 || saved > 0,
+    saved,
+    total: feed.matches.length,
+    errors: errors.length ? errors : undefined
+  });
 });
 
-// Get saved external matches from database
 app.get('/api/external/saved-matches', (req, res) => {
-  const query = `SELECT * FROM external_matches ORDER BY match_date DESC`;
-  
-  sportsDb.all(query, [], (err, rows) => {
-    if (err) {
-      res.status(500).json({ error: err.message });
-      return;
+  matchesDb.all('SELECT * FROM external_matches ORDER BY match_date DESC', [], (error, rows) => {
+    if (error) {
+      console.error('Error loading saved matches:', error.message);
+      return res.status(500).json({ error: 'Unable to load saved matches.' });
     }
     res.json(rows);
   });
@@ -1007,6 +1022,13 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '../frontend/dashboard.html'));
 });
 
-app.listen(port, () => {
-  console.log(`SQLite API Server running on http://localhost:${port}`);
-});
+Promise.all([authReady, matchesReady.then(migrateSavedMatches)])
+  .then(() => {
+    app.listen(port, () => {
+      console.log(`Soccerats is running at http://localhost:${port}`);
+    });
+  })
+  .catch((error) => {
+    console.error('Could not start Soccerats:', error.message);
+    process.exitCode = 1;
+  });

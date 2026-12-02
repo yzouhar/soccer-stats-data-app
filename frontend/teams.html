@@ -1,133 +1,109 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-M">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Teams - Soccerats Soccer Stats</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teams | Soccerats</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/archive.css">
+  <script defer src="js/archive.js"></script>
+  <script defer src="js/teams.js"></script>
 </head>
-<body>
-
+<body class="app-shell">
+  <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="header">
     <div class="header-container">
-      <div class="logo">
-        <div class="icon-bg-sm">
-          <svg class="icon-sm" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V22"></path><path d="M14 14.66V22"></path><path d="M17.5 8.9c0 .4-.2 1.1-.6 1.1-.4 0-1.6-.8-1.6-2.2 0-1.6 1.2-2.8 1.6-2.8.4 0 .6.7.6 1.1Z"></path><path d="M6.5 8.9c0 .4.2 1.1.6 1.1.4 0 1.6-.8 1.6-2.2 0-1.6-1.2-2.8-1.6-2.8-.4 0-.6.7-.6 1.1Z"></path><path d="M12 2C7 2 7 9 7 9c0 3 1.5 6 5 6s5-3 5-6c0 0 0-7-5-7Z"></path></svg>
-        </div>
-        <h1 class="logo-title">Soccerats Soccer Stats</h1>
-      </div>
+      <a class="logo" href="dashboard.html">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="logo-title">Soccerats</span>
+      </a>
       <div class="user-info">
         <span class="user-display" id="user-name-display"></span>
-        <button id="logout-button" class="btn-outline">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-xs"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" x2="9" y1="12" y2="12"></line></svg>
-          Logout
-        </button>
+        <button id="logout-button" class="btn-outline" type="button">Log out</button>
       </div>
     </div>
   </header>
-
   <div class="layout-container">
-    
     <aside class="sidebar">
-      <nav class="sidebar-nav">
+      <nav class="sidebar-nav" aria-label="Main navigation">
         <a href="dashboard.html" class="nav-link" id="nav-dashboard">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>
-          <span>Dashboard</span>
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>
+          <span>Overview</span>
+        </a>
+        <a href="live_data.html" class="nav-link" id="nav-live">
+          <svg class="icon-sm" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <span>Match centre</span>
         </a>
         <a href="players.html" class="nav-link" id="nav-players">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
           <span>Players</span>
         </a>
-        <a href="teams.html" class="nav-link" id="nav-teams">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V22"></path><path d="M14 14.66V22"></path><path d="M17.5 8.9c0 .4-.2 1.1-.6 1.1-.4 0-1.6-.8-1.6-2.2 0-1.6 1.2-2.8 1.6-2.8.4 0 .6.7.6 1.1Z"></path><path d="M6.5 8.9c0 .4.2 1.1.6 1.1.4 0 1.6-.8 1.6-2.2 0-1.6-1.2-2.8-1.6-2.8-.4 0-.6.7-.6 1.1Z"></path><path d="M12 2C7 2 7 9 7 9c0 3 1.5 6 5 6s5-3 5-6c0 0 0-7-5-7Z"></path></svg>
+        <a href="teams.html" class="nav-link" id="nav-teams" aria-current="page">
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V22"></path><path d="M14 14.66V22"></path><path d="M17.5 8.9c0 .4-.2 1.1-.6 1.1-.4 0-1.6-.8-1.6-2.2 0-1.6 1.2-2.8 1.6-2.8.4 0 .6.7.6 1.1Z"></path><path d="M6.5 8.9c0 .4.2 1.1.6 1.1.4 0 1.6-.8 1.6-2.2 0-1.6-1.2-2.8-1.6-2.8-.4 0-.6.7-.6 1.1Z"></path><path d="M12 2C7 2 7 9 7 9c0 3 1.5 6 5 6s5-3 5-6c0 0 0-7-5-7Z"></path></svg>
           <span>Teams</span>
         </a>
-        <a href="statistics.html" class="nav-link" id="nav-statistics">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg>
-          <span>Statistics</span>
-        </a>
         <a href="compare.html" class="nav-link" id="nav-compare">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>
           <span>Compare</span>
         </a>
-        <a href="live_data.html" class="nav-link" id="nav-compare">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-          <span>Live Data</span>
+        <a href="statistics.html" class="nav-link" id="nav-statistics">
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-sm"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg>
+          <span>Statistics</span>
         </a>
       </nav>
     </aside>
-
-    <main class="main-content">
-      
-      <div class="page-header">
+    <main class="main-content archive-page" id="main-content">
+      <div class="archive-heading">
+        <p class="eyebrow">European soccer archive · Through 2016</p>
         <h1 class="main-title">Teams</h1>
+        <p class="main-subtitle">Browse the clubs recorded in the European Soccer Database.</p>
       </div>
-
-      <div class="content-card" style="margin-bottom: 1rem; padding: 1rem;">
-        <div class="table-controls">
-          <div class="controls-group">
-            <div class="limit-selector">
-              <label for="limit-select">Show:</label>
-              <select id="limit-select" class="limit-select">
-                <option value="10">10 entries</option>
-                <option value="25">25 entries</option>
-                <option value="50" selected>50 entries</option>
-                <option value="100">100 entries</option>
-                <option value="-1">All entries</option>
-              </select>
-            </div>
-            
-            <div class="sort-selector">
-              <label for="sort-select">Sort by:</label>
-              <select id="sort-select" class="sort-select" disabled>
-                <option value="name-asc">Name A-Z</option>
-                <option value="name-desc">Name Z-A</option>
-              </select>
-            </div>
-
-            <div class="export-buttons">
-            <button id="add-team-button" class="btn-primary">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-xs"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V22"></path><path d="M14 14.66V22"></path><path d="M17.5 8.9c0 .4-.2 1.1-.6 1.1-.4 0-1.6-.8-1.6-2.2 0-1.6 1.2-2.8 1.6-2.8.4 0 .6.7.6 1.1Z"></path><path d="M6.5 8.9c0 .4.2 1.1.6 1.1.4 0 1.6-.8 1.6-2.2 0-1.6-1.2-2.8-1.6-2.8-.4 0-.6.7-.6 1.1Z"></path><path d="M12 2C7 2 7 9 7 9c0 3 1.5 6 5 6s5-3 5-6c0 0 0-7-5-7Z"></path></svg>
-              Add Team
-            </button>
-          </div>
-          </div>
+      <div class="content-card archive-toolbar">
+        <div class="archive-filter">
+          <label for="limit-select">Rows to show</label>
+          <select id="limit-select">
+            <option value="10">10</option>
+            <option value="25">25</option>
+            <option value="50" selected>50</option>
+            <option value="100">100</option>
+            <option value="-1">All</option>
+          </select>
+        </div>
+        <div class="archive-filter">
+          <label for="sort-select">Sort by</label>
+          <select id="sort-select">
+            <option value="name-asc">Name A–Z</option>
+            <option value="name-desc">Name Z–A</option>
+          </select>
+        </div>
+        <div class="archive-actions">
+          <button type="button" id="add-team-button" class="btn-primary">Add team</button>
         </div>
       </div>
-
-      <div class="team-grid" id="team-grid-container">
-        </div>
-
+      <p class="archive-status" id="archive-status" role="status">Loading teams…</p>
+      <div class="team-grid" id="team-grid-container" aria-label="Historical team directory"></div>
     </main>
-
   </div>
-
-  <div id="add-team-modal" class="modal" style="display: none;">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>Add New Team</h3>
-        <button id="close-team-modal" class="close-button">&times;</button>
+  <dialog class="archive-dialog" id="add-team-modal" aria-labelledby="add-team-title">
+    <form id="add-team-form">
+      <div class="archive-dialog-heading">
+        <h2 id="add-team-title">Add team</h2>
+        <button class="btn-outline" type="button" id="close-team-modal" aria-label="Close dialog">×</button>
       </div>
-      <div class="modal-body">
-        <form id="add-team-form">
-          <div class="form-group">
-            <label for="team-long-name" class="label">Team Long Name *</label>
-            <input type="text" id="team-long-name" class="input" required>
-          </div>
-          <div class="form-group">
-            <label for="team-short-name" class="label">Team Short Name *</label>
-            <input type="text" id="team-short-name" class="input" required>
-          </div>
-          <div id="team-modal-error-message" style="color: #dc3545; font-size: 0.875rem; margin-bottom: 1rem; display: none;"></div>
-        </form>
+      <div class="form-group">
+        <label class="label" for="team-long-name">Team name</label>
+        <input class="input" id="team-long-name" name="team_long_name" required autofocus>
       </div>
-      <div class="modal-footer">
-        <button type="button" id="cancel-team-modal" class="btn-outline">Cancel</button>
-        <button type="button" id="submit-team" class="btn">Add Team</button>
+      <div class="form-group">
+        <label class="label" for="team-short-name">Short name</label>
+        <input class="input" id="team-short-name" name="team_short_name" required>
       </div>
-    </div>
-  </div>
-
-  <script src="js/teams.js"></script>
+      <p class="archive-status" id="team-modal-error-message" role="alert" hidden></p>
+      <div class="archive-actions">
+        <button class="btn-outline" type="button" id="cancel-team-modal">Cancel</button>
+        <button class="btn-primary" type="submit" id="submit-team">Add team</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

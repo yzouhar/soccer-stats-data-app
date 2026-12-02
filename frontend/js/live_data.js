@@ -1,328 +1,301 @@
-document.addEventListener("DOMContentLoaded", () => {
-    // 1. --- AUTHENTICATION CHECK ---
-    if (localStorage.getItem("isAuthenticated") !== "true") {
-        alert("You must be logged in to view this page.");
-        window.location.href = "login.html";
-        return;
-    }
+import {
+  element, emptyMessage, feedMessage, fillLeagueOptions, formatCount, hasScore,
+  initFootballPage, leagueCaption, loadMatchFeed, teamLabel
+} from './match-centre.js';
 
-    // 2. --- POPULATE USER DATA (Header & Logout) ---
-    const userName = localStorage.getItem("userName");
-    const userRole = localStorage.getItem("userRole");
-    const userNameDisplay = document.getElementById("user-name-display");
-    const logoutButton = document.getElementById("logout-button");
-
-    if (userName && userRole) {
-        userNameDisplay.innerHTML = `${userName} (<span>${userRole}</span>)`;
-    }
-
-    logoutButton.addEventListener("click", () => {
-        localStorage.clear();
-        window.location.href = "login.html";
-    });
-
-    // 3. --- SET ACTIVE NAV LINK ---
-    document.getElementById("nav-dashboard")?.classList.remove("active");
-    document.getElementById("nav-players")?.classList.remove("active");
-    document.getElementById("nav-teams")?.classList.remove("active");
-    document.getElementById("nav-statistics")?.classList.remove("active");
-    document.getElementById("nav-compare")?.classList.remove("active");
-
-    const liveDataLink = document.querySelector('a[href="live_data.html"]');
-    if (liveDataLink) {
-        liveDataLink.classList.add("active");
-    }
-
-    // 4. --- LIVE DATA FUNCTIONALITY ---
-    const fetchBtn = document.getElementById('fetch-live-data');
-    const saveBtn = document.getElementById('save-to-db');
-    const resultsDiv = document.getElementById('live-data-results');
-
-    let currentMatches = null;
-
-    // Check if user is admin and update button accordingly
-    function checkAdminPermissions() {
-        const userRole = localStorage.getItem("userRole");
-        if (userRole !== "admin") {
-            saveBtn.disabled = true;
-            saveBtn.title = "Admin access required";
-            saveBtn.innerHTML = `
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-xs">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <line x1="12" y1="8" x2="12" y2="12"></line>
-                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                </svg>
-                Admin Only
-            `;
-            saveBtn.style.opacity = "0.6";
-            saveBtn.style.cursor = "not-allowed";
-        }
-    }
-
-    // Call this on page load
-    checkAdminPermissions();
-
-    fetchBtn.addEventListener('click', async () => {
-        try {
-            fetchBtn.disabled = true;
-            fetchBtn.textContent = 'Loading...';
-            
-            const response = await fetch('/api/external/matches');
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}: ${await response.text()}`);
-            }
-            
-            const data = await response.json();
-            currentMatches = data;
-            displayMatches(data);
-        } catch (error) {
-            console.error('Failed to fetch live data:', error);
-            alert('Failed to fetch live data: ' + error.message);
-        } finally {
-            fetchBtn.disabled = false;
-            fetchBtn.innerHTML = `
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-xs">
-                    <path d="M21 12a9 9 0 0 1-9 9m9-9a9 9 0 0 0-9-9m9 9H3m9 9v-4.5m0 4.5c-1.5 0-3-.5-4.5-1.5"/>
-                </svg>
-                Fetch Live Matches
-            `;
-        }
-    });
-
-    saveBtn.addEventListener('click', async () => {
-        // Double-check admin permissions on click
-        const userRole = localStorage.getItem("userRole");
-        if (userRole !== "admin") {
-            alert("Access denied. Admin privileges required to save data to the database.");
-            return;
-        }
-
-        if (!currentMatches) {
-            alert('No data to save. Please fetch data first.');
-            return;
-        }
-
-        try {
-            saveBtn.disabled = true;
-            saveBtn.textContent = 'Saving...';
-            
-            const response = await fetch('/api/external/save-matches', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ matches: currentMatches })
-            });
-            
-            const result = await response.json();
-            if (result.success) {
-                alert(`Successfully saved ${result.saved} out of ${result.total} matches to database`);
-            } else {
-                alert('Failed to save data: ' + result.error);
-            }
-        } catch (error) {
-            alert('Failed to save data: ' + error.message);
-        } finally {
-            // Only re-enable if user is still admin
-            if (localStorage.getItem("userRole") === "admin") {
-                saveBtn.disabled = false;
-                saveBtn.innerHTML = `
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-xs">
-                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
-                        <polyline points="17 21 17 13 7 13 7 21"></polyline>
-                        <polyline points="7 3 7 8 15 8"></polyline>
-                    </svg>
-                    Save to Database
-                `;
-            }
-        }
-    });
-
-    function displayMatches(data) {
-        if (!data.matches || data.matches.length === 0) {
-            resultsDiv.innerHTML = `
-                <div class="no-matches" style="text-align: center;">
-                    <svg class="icon-sm" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <line x1="12" y1="8" x2="12" y2="12"></line>
-                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                    </svg>
-                    <p>No matches found in the response.</p>
-                </div>
-            `;
-            return;
-        }
-
-        // Group matches by competition
-        const matchesByCompetition = {};
-        data.matches.forEach(match => {
-            const competition = match.competition?.name || 'Other Matches';
-            if (!matchesByCompetition[competition]) {
-                matchesByCompetition[competition] = [];
-            }
-            matchesByCompetition[competition].push(match);
-        });
-
-        let html = '<div class="matches-container">';
-        
-        Object.keys(matchesByCompetition).forEach(competition => {
-            html += `<div class="competition-header">${competition}</div>`;
-            
-            matchesByCompetition[competition].forEach(match => {
-                const score = match.score?.fullTime;
-                const hasScore = score && score.home !== null && score.away !== null;
-                const scoreDisplay = hasScore ? `${score.home} - ${score.away}` : '';
-                
-                html += `
-                    <div class="match-card">
-                        <h4>${match.homeTeam?.name || 'Unknown'} vs ${match.awayTeam?.name || 'Unknown'}</h4>
-                        <div class="match-score">${scoreDisplay}</div>
-                        <p><strong>Status:</strong> <span class="match-status ${match.status}">${match.status}</span></p>
-                        <p><strong>Date:</strong> ${new Date(match.utcDate).toLocaleDateString()}</p>
-                        <p><strong>Time:</strong> ${new Date(match.utcDate).toLocaleTimeString()}</p>
-                    </div>
-                `;
-            });
-        });
-        
-        html += '</div>';
-        resultsDiv.innerHTML = html;
-    }
-
-    // Load any previously saved matches on page load
-    async function loadSavedMatches() {
-        try {
-            const response = await fetch('/api/external/saved-matches');
-            const savedMatches = await response.json();
-            if (savedMatches.length > 0) {
-                console.log(`Found ${savedMatches.length} saved matches in database`);
-            }
-        } catch (error) {
-            console.error('Error loading saved matches:', error);
-        }
-    }
-
-    loadSavedMatches();
-
-    // 5. --- EXPORT FUNCTIONALITY ---
-    const exportCsvButton = document.getElementById("export-csv");
-    const exportPdfButton = document.getElementById("export-pdf");
-
-    if (exportCsvButton) {
-        exportCsvButton.addEventListener("click", exportLiveDataToCSV);
-    }
-
-    if (exportPdfButton) {
-        exportPdfButton.addEventListener("click", exportLiveDataToPDF);
-    }
-
-    function exportLiveDataToCSV() {
-        if (!currentMatches || !currentMatches.matches || currentMatches.matches.length === 0) {
-            alert("No data to export. Please fetch matches first.");
-            return;
-        }
-
-        // Create CSV content
-        const headers = ["Home Team", "Away Team", "Score", "Status", "Competition", "Date", "Time"];
-        const csvContent = [
-            headers.join(","),
-            ...currentMatches.matches.map(match => {
-                const score = match.score?.fullTime;
-                const hasScore = score && score.home !== null && score.away !== null;
-                const scoreDisplay = hasScore ? `${score.home}-${score.away}` : 'N/A';
-                const matchDate = new Date(match.utcDate);
-                
-                return [
-                    `"${(match.homeTeam?.name || "Unknown").replace(/"/g, '""')}"`,
-                    `"${(match.awayTeam?.name || "Unknown").replace(/"/g, '""')}"`,
-                    `"${scoreDisplay}"`,
-                    `"${match.status || "N/A"}"`,
-                    `"${(match.competition?.name || "N/A").replace(/"/g, '""')}"`,
-                    `"${matchDate.toLocaleDateString()}"`,
-                    `"${matchDate.toLocaleTimeString()}"`
-                ].join(",");
-            })
-        ].join("\n");
-
-        // Create and download file
-        const blob = new Blob([csvContent], { type: "text/csv" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `live_matches_export_${new Date().toISOString().split('T')[0]}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-    }
-
-    function exportLiveDataToPDF() {
-        if (!currentMatches || !currentMatches.matches || currentMatches.matches.length === 0) {
-            alert("No data to export. Please fetch matches first.");
-            return;
-        }
-
-        // Create a simple PDF using window.print() with custom styles
-        const printWindow = window.open('', '_blank');
-        const printContent = `
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <title>Live Matches Export</title>
-                <style>
-                    body { font-family: Arial, sans-serif; margin: 20px; }
-                    h1 { color: #333; border-bottom: 2px solid #333; padding-bottom: 10px; }
-                    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-                    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-                    th { background-color: #f5f5f5; font-weight: bold; }
-                    tr:nth-child(even) { background-color: #f9f9f9; }
-                    .export-info { margin-bottom: 20px; color: #666; }
-                </style>
-            </head>
-            <body>
-                <h1>Live Football Matches Export</h1>
-                <div class="export-info">
-                    <p>Generated on: ${new Date().toLocaleDateString()} at ${new Date().toLocaleTimeString()}</p>
-                    <p>Total matches: ${currentMatches.matches.length}</p>
-                </div>
-                
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Home Team</th>
-                            <th>Away Team</th>
-                            <th>Score</th>
-                            <th>Status</th>
-                            <th>Competition</th>
-                            <th>Date</th>
-                            <th>Time</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${currentMatches.matches.map(match => {
-                            const score = match.score?.fullTime;
-                            const hasScore = score && score.home !== null && score.away !== null;
-                            const scoreDisplay = hasScore ? `${score.home}-${score.away}` : 'N/A';
-                            const matchDate = new Date(match.utcDate);
-                            
-                            return `
-                                <tr>
-                                    <td>${match.homeTeam?.name || "Unknown"}</td>
-                                    <td>${match.awayTeam?.name || "Unknown"}</td>
-                                    <td>${scoreDisplay}</td>
-                                    <td>${match.status || "N/A"}</td>
-                                    <td>${match.competition?.name || "N/A"}</td>
-                                    <td>${matchDate.toLocaleDateString()}</td>
-                                    <td>${matchDate.toLocaleTimeString()}</td>
-                                </tr>
-                            `;
-                        }).join('')}
-                    </tbody>
-                </table>
-            </body>
-            </html>
-        `;
-
-        printWindow.document.write(printContent);
-        printWindow.document.close();
-        printWindow.print();
-    }
+const competitionSelect = document.getElementById('match-competition');
+const leagueSelect = document.getElementById('table-league');
+const leagueLabel = document.getElementById('table-league-label');
+const filterButtons = [...document.querySelectorAll('[data-match-filter]')];
+const sourceStatus = document.getElementById('match-source-status');
+const results = document.getElementById('live-data-results');
+const fixtures = document.getElementById('fixtures');
+const fixtureCount = document.getElementById('fixtures-count');
+const standings = document.getElementById('standings');
+const standingsSeason = document.getElementById('standings-season');
+const refreshButton = document.getElementById('refresh-matches');
+const refreshLabel = document.getElementById('refresh-label');
+const csvButton = document.getElementById('export-csv');
+const printButton = document.getElementById('export-pdf');
+const saveButton = document.getElementById('save-to-db');
+const saveStatus = document.getElementById('match-save-status');
+const dateFormat = new Intl.DateTimeFormat(undefined, {
+  weekday: 'long',
+  month: 'short',
+  day: 'numeric'
 });
+const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+
+const matchStates = {
+  FINISHED: 'Full time',
+  SCHEDULED: 'Upcoming',
+  PENDING: 'Awaiting result'
+};
+const isAdmin = localStorage.getItem('userRole') === 'admin';
+const requestedStatus = new URLSearchParams(window.location.search).get('status');
+let selectedStatus = filterButtons.some(button => button.dataset.matchFilter === requestedStatus)
+  ? requestedStatus : 'all';
+let feed;
+let filteredMatches = [];
+let loading = false;
+let saving = false;
+
+if (initFootballPage()) {
+  saveButton.hidden = !isAdmin;
+  syncFilterButtons();
+
+  for (const button of filterButtons) {
+    button.addEventListener('click', () => {
+      selectedStatus = button.dataset.matchFilter;
+      syncFilterButtons();
+      renderMatches();
+    });
+  }
+  competitionSelect.addEventListener('change', () => {
+    renderMatches();
+    renderStandings();
+  });
+  leagueSelect.addEventListener('change', renderStandings);
+  refreshButton.addEventListener('click', refreshMatches);
+  csvButton.addEventListener('click', exportCsv);
+  printButton.addEventListener('click', () => window.print());
+  saveButton.addEventListener('click', saveMatches);
+  refreshMatches();
+}
+
+function syncFilterButtons() {
+  for (const button of filterButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.matchFilter === selectedStatus));
+  }
+}
+
+function displayMatchCount(newCount) {
+  fixtureCount.textContent = `${formatCount(newCount)} ${newCount === 1 ? 'match' : 'matches'} · Local time`;
+}
+
+function updateActions() {
+  csvButton.disabled = filteredMatches.length === 0;
+  printButton.disabled = filteredMatches.length === 0;
+  saveButton.disabled = !isAdmin || filteredMatches.length === 0 || loading || saving;
+}
+
+async function refreshMatches() {
+  if (loading) return;
+  loading = true;
+  refreshButton.disabled = true;
+  refreshLabel.textContent = 'Refreshing…';
+  fixtures.setAttribute('aria-busy', 'true');
+  updateActions();
+
+  try {
+    const nextFeed = await loadMatchFeed();
+    const activeCompetition = competitionSelect.value;
+    const activeTable = leagueSelect.value;
+    feed = nextFeed;
+    fillLeagueOptions(competitionSelect, feed.competitions, 'All competitions');
+    if (feed.competitions.some(competition => competition.code === activeCompetition)) {
+      competitionSelect.value = activeCompetition;
+    }
+    competitionSelect.disabled = !feed.competitions.length;
+
+    const tables = feed.standings.filter(standing => standing.table.length);
+    fillLeagueOptions(leagueSelect, tables.map(table => table.competition));
+    if (tables.some(table => table.competition.code === activeTable)) {
+      leagueSelect.value = activeTable;
+    }
+
+    feedMessage(sourceStatus, feed);
+    renderMatches();
+    renderStandings();
+  } catch {
+    feedMessage(sourceStatus, feed, true);
+    if (!feed) {
+      fixtureCount.textContent = 'Feed unavailable';
+      emptyMessage(results, 'Match data couldn’t load. Use Refresh to try again.');
+      emptyMessage(standings, 'League tables are temporarily unavailable.');
+    }
+  } finally {
+    loading = false;
+    refreshButton.disabled = false;
+    refreshLabel.textContent = 'Refresh';
+    fixtures.setAttribute('aria-busy', 'false');
+    updateActions();
+  }
+}
+
+function renderMatches() {
+  if (!feed) return;
+  const competition = competitionSelect.value;
+  const status = selectedStatus.toUpperCase();
+  filteredMatches = feed.matches.filter(match => (
+    (!competition || competition === match.competition.code) &&
+    (selectedStatus === 'all' || status === match.status)
+  ));
+  displayMatchCount(filteredMatches.length);
+  updateActions();
+
+  if (!filteredMatches.length) {
+    emptyMessage(results, 'No matches in this window for the selected filters.');
+    return;
+  }
+
+  const ordered = [...filteredMatches].sort((first, second) => {
+    const firstUpcoming = first.status === 'SCHEDULED';
+    const secondUpcoming = second.status === 'SCHEDULED';
+    if (firstUpcoming !== secondUpcoming) return firstUpcoming ? -1 : 1;
+    const timeDifference = Date.parse(first.utcDate) - Date.parse(second.utcDate);
+    return firstUpcoming ? timeDifference : -timeDifference;
+  });
+  const groups = new Map();
+  for (const match of ordered) {
+    const date = dateFormat.format(new Date(match.utcDate));
+    if (!groups.has(date)) groups.set(date, []);
+    groups.get(date).push(match);
+  }
+
+  const content = document.createDocumentFragment();
+  for (const [date, matches] of groups) {
+    content.append(element('h3', 'football-match-date', date));
+    const list = element('ul', 'football-fixture-list');
+    list.setAttribute('role', 'list');
+    for (const match of matches) list.append(renderMatch(match));
+    content.append(list);
+  }
+  results.replaceChildren(content);
+}
+
+function renderMatch(match) {
+  const entry = element('li', 'football-fixture');
+  const competitionText = match.matchday
+    ? `${match.competition.name} · Matchday ${match.matchday}` : match.competition.name;
+  const metadata = element('div', 'football-fixture-meta');
+  const status = element('span', 'football-match-status', matchStates[match.status] || 'Status pending');
+  status.dataset.status = match.status;
+  metadata.append(element('span', '', competitionText), status);
+
+  const scoreboard = element('div', 'football-scoreboard');
+  const home = teamLabel(match.homeTeam);
+  const away = teamLabel(match.awayTeam);
+  const score = match.score?.fullTime;
+
+  const central = element('span', 'football-scoreboard-result');
+  if (hasScore(match)) {
+    central.append(element('strong', 'football-score', `${score.home} – ${score.away}`));
+  } else if (match.status === 'SCHEDULED') {
+    const kickoff = element('time', 'football-kickoff', timeFormat.format(new Date(match.utcDate)));
+    kickoff.dateTime = match.utcDate;
+    central.append(kickoff);
+  } else {
+    const pending = element('span', 'football-kickoff', '—');
+    pending.setAttribute('aria-hidden', 'true');
+    central.append(pending);
+  }
+
+  scoreboard.append(home, central, away);
+  entry.append(metadata, scoreboard);
+  return entry;
+}
+
+function renderStandings() {
+  const competition = competitionSelect.value;
+  const tables = feed.standings.filter(standing => standing.table.length);
+  const selected = competition || leagueSelect.value;
+  const table = tables.find(standing => standing.competition.code === selected);
+  leagueLabel.hidden = Boolean(competition) || tables.length < 2;
+  standingsSeason.textContent = table ? leagueCaption(table) : '';
+
+  if (!table) {
+    emptyMessage(standings, competition ? 'No current table for this competition.' : 'No league table is available.');
+    return;
+  }
+
+  const scroll = element('div', 'football-table-scroll');
+  scroll.tabIndex = 0;
+  scroll.setAttribute('role', 'region');
+  scroll.setAttribute('aria-label', leagueCaption(table) + ' standings');
+  const tableNode = element('table', 'football-standings');
+  const caption = tableNode.createCaption();
+  caption.className = 'football-visually-hidden';
+  caption.textContent = leagueCaption(table) + ' standings';
+  const headings = tableNode.createTHead().insertRow();
+  const columns = [
+    ['#', 'Position'], ['Club'], ['P', 'Played'], ['W', 'Won'], ['D', 'Drawn'],
+    ['L', 'Lost'], ['GD', 'Goal difference'], ['Pts', 'Points']
+  ];
+  for (const [label, description] of columns) {
+    const heading = element('th');
+    heading.scope = 'col';
+    if (description) {
+      const abbr = element('abbr', '', label);
+      abbr.title = description;
+      abbr.setAttribute('aria-label', description);
+      heading.append(abbr);
+    } else {
+      heading.textContent = label;
+    }
+    headings.append(heading);
+  }
+
+  const body = tableNode.createTBody();
+  for (const team of table.table) {
+    const row = body.insertRow();
+    row.insertCell().textContent = team.position;
+    const club = element('th');
+    club.scope = 'row';
+    club.append(teamLabel(team.team));
+    row.append(club);
+
+    for (const value of [team.played, team.won, team.draw, team.lost, team.goalDifference, team.points]) {
+      row.insertCell().textContent = Number.isFinite(value) ? value : '—';
+    }
+  }
+  scroll.append(tableNode);
+  standings.replaceChildren(scroll);
+}
+
+function csvCell(value) {
+  const plain = String(value ?? '');
+  const safe = /^[\s]*[=+\-@]|^[\t\r\n]/.test(plain) ? "'" + plain : plain;
+  return '"' + safe.replace(/"/g, '""') + '"';
+}
+
+function exportCsv() {
+  const heading = ['Home team', 'Away team', 'Home score', 'Away score', 'Status', 'Competition', 'Kickoff (UTC)', 'Data source', 'Data license'];
+  const rows = filteredMatches.map(match => [
+    match.homeTeam?.name, match.awayTeam?.name, match.score?.fullTime?.home,
+    match.score?.fullTime?.away, matchStates[match.status] || match.status, match.competition.name, match.utcDate,
+    feed.source?.name, feed.source?.licenseUrl ? 'ODbL 1.0' : ''
+  ]);
+  const csv = [heading, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const link = element('a');
+  link.href = url;
+  link.download = 'soccerats-matches.csv';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+async function saveMatches() {
+  if (!isAdmin || !filteredMatches.length || saving) return;
+  saving = true;
+  updateActions();
+  saveStatus.textContent = 'Saving selected matches…';
+
+  try {
+    const response = await fetch('/api/external/save-matches', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ matches: { source: feed.source, matches: filteredMatches } })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) throw new Error('Unable to save selected matches');
+    saveStatus.textContent = `Saved ${formatCount(result.saved)} of ${formatCount(result.total)} matches.`;
+  } catch {
+    saveStatus.textContent = 'Couldn’t save selected matches. Try again.';
+  } finally {
+    saving = false;
+    updateActions();
+  }
+}
